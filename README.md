@@ -59,7 +59,7 @@ require("djinn").setup({
 ## Usage
 
 1. Put the cursor on the line where the code should start.
-2. In normal mode, press `<leader>d` (or `<leader>af` as a terminal-safe fallback).
+2. In normal mode, press `<leader>d`.
 3. Type a one-line request, e.g. `write me a fibonacci function in python`.
 4. Code streams in below the cursor. Existing text is never overwritten.
 
@@ -79,7 +79,6 @@ All options live under `programs.djinn.*` (home-manager):
 | `model` | str | `claude-haiku-4-5` | Model id used for generation |
 | `base_url` | str | `https://api.anthropic.com` | API root — set for Anthropic-compatible providers (e.g. `https://api.deepseek.com/anthropic`) |
 | `keymap` | str | `<leader>d` | Main trigger keymap (normal mode only) |
-| `fallback_keymap` | str | `<leader>af` | Terminal-safe fallback chord, normal mode only (Super silently fails in many terminals) |
 | `api_key_env` | str | `ANTHROPIC_API_KEY` | NAME of the environment variable read for the API key |
 | `curl_bin` | str | `lib.getExe pkgs.curl` | Absolute path to the curl binary used for HTTPS |
 | `budgets.context_tokens` | int | `4000` | Token budget for per-request context packing |
