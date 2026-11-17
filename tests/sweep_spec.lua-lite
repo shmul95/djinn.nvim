@@ -919,12 +919,12 @@ case("packaging_verify_only", function()
   local out = vim.fn.system("cd " .. root .. " && git diff --exit-code HEAD -- flake.nix home-manager.nix 2>&1")
   assert(vim.v.shell_error == 0,
     "packaging_verify_only: flake.nix/home-manager.nix modified (worktree/staged) — VERIFY-ONLY (constraint): " .. out)
-  -- ...and the freeze-point diff catches COMMITTED drift: fb13bc7 is the
-  -- last commit that legitimately touched either file (the base_url option —
-  -- additive contract change), so any later commit changing them is drift too.
-  local out1b = vim.fn.system("cd " .. root .. " && git diff --exit-code fb13bc7cef10ca9cf0a8a9993cf746b2809c2acf -- flake.nix home-manager.nix 2>&1")
+  -- ...and the freeze-point diff catches COMMITTED drift: 3dea775 is the
+  -- last commit that legitimately touched either file (the fallback_keymap
+  -- removal — home-manager.nix option and serialization cleanup), so any later commit changing them is drift too.
+  local out1b = vim.fn.system("cd " .. root .. " && git diff --exit-code 3dea775a2cba0035020d9cb77fd2885b725d6fe4 -- flake.nix home-manager.nix 2>&1")
   assert(vim.v.shell_error == 0,
-    "packaging_verify_only: flake.nix/home-manager.nix drifted from the keymap-rework freeze point fb13bc7 (committed drift): " .. out1b)
+    "packaging_verify_only: flake.nix/home-manager.nix drifted from the fallback-removal freeze point 3dea775 (committed drift): " .. out1b)
   -- b. .planning store exclusion
   local out2 = vim.fn.system("cd " .. root .. " && git check-ignore -q .planning 2>&1")
   assert(vim.v.shell_error == 0,
