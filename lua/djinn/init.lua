@@ -26,8 +26,8 @@ function M.setup(opts)
     return
   end
   local config = require("djinn.config").merge(strip_nil(opts or {}))
-  vim.keymap.set({ "n", "i" }, config.keymap, M.trigger, { desc = "djinn.nvim: generate function" })
-  vim.keymap.set({ "n", "i" }, config.fallback_keymap, M.trigger, { desc = "djinn.nvim: generate function (fallback)" })
+  vim.keymap.set("n", config.keymap, M.trigger, { desc = "djinn.nvim: generate function" })
+  vim.keymap.set("n", config.fallback_keymap, M.trigger, { desc = "djinn.nvim: generate function (fallback)" })
   vim.api.nvim_create_user_command("DjinnCancel", function()
     require("djinn.ui").cancel()
   end, { desc = "djinn.nvim: cancel in-flight generation" })

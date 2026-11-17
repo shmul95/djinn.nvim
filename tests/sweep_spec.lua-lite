@@ -856,7 +856,7 @@ case("readme_options_sync", function()
     { hmn = 'default = false', readme = '| `enable` | bool | `false` |' },
     { hmn = 'default = "claude-haiku-4-5"', readme = '| `model` | str | `claude-haiku-4-5` |' },
     { hmn = 'default = "https://api.anthropic.com"', readme = '| `base_url` | str | `https://api.anthropic.com` |' },
-    { hmn = 'default = "<D-f>"', readme = '| `keymap` | str | `<D-f>` |' },
+    { hmn = 'default = "<leader>d"', readme = '| `keymap` | str | `<leader>d` |' },
     { hmn = 'default = "<leader>af"', readme = '| `fallback_keymap` | str | `<leader>af` |' },
     { hmn = 'default = "ANTHROPIC_API_KEY"', readme = '| `api_key_env` | str | `ANTHROPIC_API_KEY` |' },
     { hmn = 'default = lib.getExe pkgs.curl', readme = '| `curl_bin` | str | `lib.getExe pkgs.curl` |' },
