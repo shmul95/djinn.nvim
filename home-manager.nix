@@ -3,9 +3,16 @@
 # SECURITY: never log request payloads or headers — they may carry API keys.
 { self }: { config, lib, pkgs, options, ... }:
 let
-  inherit (lib) mkEnableOption mkIf mkAfter mkOption types optionalAttrs;
+  inherit (lib) mkEnableOption mkIf mkMerge mkAfter mkOption types optionalAttrs;
   cfg = config.programs.djinn;
   plugin = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+  # The cascade lives here, in the dependent. If shmulvim's module is not
+  # imported at all (true standalone djinn), treat it as disabled rather than
+  # throwing on an absent option.
+  shmulvimCfg =
+    if options.programs ? shmulvim
+    then config.programs.shmulvim
+    else { enable = false; };
   # SAFE Nix->Lua serialization: JSON payload inside a Lua long-bracket string
   # whose bracket level is chosen so the closing delimiter can never occur in
   # the payload (otherwise a value containing e.g. ']==]' terminates the string
@@ -36,10 +43,18 @@ in {
       description = "Token budgets (no secrets, ints only)";
     };
   };
-  config = mkIf cfg.enable (optionalAttrs (options.programs ? shmulvim) {
-    programs.shmulvim.extraConfig = mkAfter ''
-      vim.opt.runtimepath:prepend("${plugin}")
-      require("djinn").setup(vim.json.decode([${br}[${setupJson}]${br}]))
-    '';
-  });
+  config = mkMerge [
+    (mkIf (cfg.enable && shmulvimCfg.enable)
+      (optionalAttrs (options.programs ? shmulvim) {
+        programs.shmulvim.extraConfig = mkAfter ''
+          vim.opt.runtimepath:prepend("${plugin}")
+          require("djinn").setup(vim.json.decode([${br}[${setupJson}]${br}]))
+        '';
+      }))
+    {
+      warnings = lib.optional
+        (cfg.enable && options.programs ? shmulvim && !shmulvimCfg.enable)
+        "programs.djinn.enable is true but programs.shmulvim.enable is false; djinn will not be injected into shmulvim.";
+    }
+  ];
 }
