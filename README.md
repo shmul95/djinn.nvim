@@ -80,11 +80,18 @@ All options live under `programs.djinn.*` (home-manager):
 | `base_url` | str | `https://api.anthropic.com` | API root — set for Anthropic-compatible providers (e.g. `https://api.deepseek.com/anthropic`) |
 | `keymap` | str | `<leader>d` | Main trigger keymap (normal mode only) |
 | `api_key_env` | str | `ANTHROPIC_API_KEY` | NAME of the environment variable read for the API key |
+| `api_key_file` | str or null | `null` | PATH string to a file holding the API key, read at request time; `api_key_env` wins when set and non-empty |
 | `curl_bin` | str | `lib.getExe pkgs.curl` | Absolute path to the curl binary used for HTTPS |
 | `budgets.context_tokens` | int | `4000` | Token budget for per-request context packing |
 | `budgets.max_output_tokens` | int | `1024` | Token budget for generated output |
 
 `api_key_env` holds the NAME of an environment variable, never a key value — no option ever holds secret material.
+
+`api_key_file` holds a PATH string to a runtime secret file supplied by the host; the plugin reads it at request time, trims trailing whitespace, and never logs or notifies the key. The path may contain `${NAME}` or `$NAME` environment references, which the plugin expands at request time (no `~`, no command substitution; an unset variable is an error). The module rejects the empty string and any path under `/nix/store/`. The file must be readable only by its owner (host responsibility). The key is never written to the Nix store or the generated config, only the path.
+
+```nix
+programs.djinn.api_key_file = "/run/secrets/djinn-key";
+```
 
 ## Using an Anthropic-compatible provider (e.g. DeepSeek)
 
