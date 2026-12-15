@@ -1,6 +1,8 @@
 -- SECURITY: redacted-logging rule — never log request payloads, headers, or anything key-shaped; they may carry API keys. Logs and notifications carry status and sanitized error messages only.
 -- API key hygiene (CFG-02): the key is read from vim.env at request time, written ONLY to a 0600 temp header file passed via --header @file, never in curl argv (ps-visible), never logged, never on disk beyond the temp file which is unlinked promptly.
 
+local config_mod = require("djinn.config")
+
 local M = {}
 
 -- PROSE_PATTERNS: lines matching any of these are dropped by the fence stripper
@@ -240,10 +242,10 @@ function M.parse_error_body(raw_stdout)
 end
 
 function M.generate(opts)
-  -- Pre-flight: key from env at request time
-  local api_key = vim.env[opts.config.api_key_env]
-  if not api_key or api_key == "" then
-    return nil, "API key not found in " .. opts.config.api_key_env
+  -- Pre-flight: key from env or api_key_file at request time
+  local resolved_key, key_err = config_mod.resolve_api_key(opts.config)
+  if not resolved_key then
+    return nil, key_err
   end
   -- Pre-flight: resolve curl
   local curl_bin = opts.config.curl_bin or vim.fn.exepath("curl")
@@ -282,7 +284,7 @@ function M.generate(opts)
   -- never on disk beyond the temp file, unlinked promptly).
   local written = {}
   local ok_spawn, system_obj = pcall(function()
-    local header_path = M.write_temp_file(M.build_headers(api_key))
+    local header_path = M.write_temp_file(M.build_headers(resolved_key))
     written[#written + 1] = header_path
     local body_path = M.write_temp_file(body)
     written[#written + 1] = body_path

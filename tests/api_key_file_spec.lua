@@ -16,6 +16,8 @@ local REQUIRED = {
   "null_and_empty_path_are_unset",
   "error_never_contains_key",
   "env_references_in_path_are_expanded",
+  "call_sites_use_resolver",
+  "generate_uses_file_key_end_to_end",
 }
 local function case(name, fn)
   cases[#cases + 1] = { name = name, fn = fn }
@@ -167,6 +169,66 @@ case("env_references_in_path_are_expanded", function()
   assert(err5:find("~/", 1, true), "err must contain literal ~/: " .. tostring(err5))
   reset()
   os.remove(path)
+end)
+
+local function read_all(path)
+  local f = assert(io.open(path, "r"))
+  local content = f:read("*a")
+  f:close()
+  return content
+end
+
+case("call_sites_use_resolver", function()
+  for _, rel in ipairs({ "/lua/djinn/client.lua", "/lua/djinn/ui.lua" }) do
+    local text = read_all(root .. rel)
+    local msg = rel .. ": must call the shared resolver"
+    assert(text:find("resolve_api_key(", 1, true), msg)
+    assert(not text:find("vim.env[opts.config.api_key_env]", 1, true), rel .. ": direct env read (opts.config)")
+    assert(not text:find("vim.env[config.api_key_env]", 1, true), rel .. ": direct env read (config)")
+  end
+end)
+
+case("generate_uses_file_key_end_to_end", function()
+  reset()
+  local client = require("djinn.client")
+  local key_path = write_tmp("sk-spec-E2EKEY\n")
+  local captured_argv
+  local header_text
+  local orig = vim.system
+  vim.system = function(cmd, _, _)
+    captured_argv = cmd
+    for i, v in ipairs(cmd) do
+      if v == "--header" then
+        local header_path = cmd[i + 1]:gsub("^@", "")
+        header_text = read_all(header_path)
+      end
+    end
+    return { pid = 1, kill = function() end, wait = function() return 0 end }
+  end
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "local x = 1" })
+  local ok, res1, res2 = pcall(client.generate, {
+    config = {
+      model = "spec-model",
+      api_key_env = ENV,
+      api_key_file = key_path,
+      curl_bin = "/bin/curl",
+      budgets = { max_output_tokens = 256, context_tokens = 1000 },
+    },
+    prompt = "test",
+    buf = buf,
+    row = 0,
+    on_lines = function() end,
+    on_complete = function() end,
+  })
+  vim.system = orig
+  os.remove(key_path)
+  assert(ok, "generate threw: " .. tostring(res1))
+  assert(res1 ~= nil, "generate returned nil, err: " .. tostring(res2))
+  assert(header_text, "no header file captured")
+  assert(header_text:find("x-api-key: sk-spec-E2EKEY\n", 1, true), "header file lacks the file key")
+  local joined = table.concat(captured_argv, "\0")
+  assert(not joined:find("E2EKEY", 1, true), "key leaked into argv")
 end)
 
 -- REQUIRED case enforcement

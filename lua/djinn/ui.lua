@@ -1,5 +1,7 @@
 -- SECURITY: redacted-logging rule — never log request payloads, headers, or anything key-shaped; they may carry API keys. Logs and notifications carry status and sanitized error messages only.
 
+local config_mod = require("djinn.config")
+
 local M = {}
 
 -- CONT-01: continuation trigger words (request-text fallback)
@@ -210,8 +212,9 @@ function M.start(config)
   local row = vim.api.nvim_win_get_cursor(0)[1] - 1
 
   -- Pre-flight: refuse a doomed request up front (key + curl).
-  if not vim.env[config.api_key_env] or vim.env[config.api_key_env] == "" then
-    vim.notify("djinn.nvim: API key not found in " .. config.api_key_env .. " — set it and try again", vim.log.levels.ERROR)
+  local resolved_key, key_err = config_mod.resolve_api_key(config)
+  if not resolved_key then
+    vim.notify("djinn.nvim: " .. key_err, vim.log.levels.ERROR)
     return
   end
   local curl_bin = config.curl_bin or vim.fn.exepath("curl")
