@@ -710,7 +710,7 @@ case("key_hygiene_static", function()
   end
   walk(root .. "/lua")
   walk(root .. "/tests")
-  assert(#files == 15, "key_hygiene_static: expected 15 lua files, got " .. #files)
+  assert(#files == 16, "key_hygiene_static: expected 16 lua files, got " .. #files)
 
   -- Locate build_headers body in client.lua (first ^function M%.build_headers .. first ^end after it)
   local client_text = read_file(root .. "/lua/djinn/client.lua")
