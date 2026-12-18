@@ -16,6 +16,7 @@
       in {
         packages.default = plugin;
         checks.default = plugin;   # so `nix flake check` also builds -> runs the require-check
+        checks.tree-compat = import ./tests/tree-compat.nix { inherit self pkgs; };
       }
     )
     // {
